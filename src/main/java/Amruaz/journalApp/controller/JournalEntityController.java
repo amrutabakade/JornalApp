@@ -28,6 +28,7 @@ import Amruaz.journalApp.Entity.UserEntry;
 import Amruaz.journalApp.Service.JournalEntryService;
 import Amruaz.journalApp.Service.UserEntryService;
 
+
 @RestController
 @RequestMapping("/jrnl")
 public class JournalEntityController {
@@ -38,19 +39,21 @@ public class JournalEntityController {
 	@Autowired
 	private UserEntryService userEntryService;
 	
-	@GetMapping("/{username}")
-	public List<JournalEntry> getAllJournalEntriesOfuser(@PathVariable String username)
+	@GetMapping
+	public List<JournalEntry> getAllJournalEntriesOfuser()
 	{
-		UserEntry userEntry = userEntryService.findByUserName(username);
-		
-		return userEntry.getJournalEntries();
+		Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+		UserEntry userEntry = userEntryService.findByUserName(authentication.getName());
+		List<JournalEntry> journalEntries = userEntry.getJournalEntries();
+		return journalEntries;
 	}
 	
-	@PostMapping("/{username}")
-	public boolean createEntry(@RequestBody JournalEntry myEntry, @PathVariable String username)
+	@PostMapping
+	public boolean createEntry(@RequestBody JournalEntry myEntry)
 	{
 		try {
-			UserEntry userEntry = userEntryService.findByUserName(username);
+			Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+			UserEntry userEntry = userEntryService.findByUserName(authentication.getName());
 			journalEntryService.saveEntry(myEntry, userEntry);				
 		}catch(Exception e){
 			System.out.println("problem in journal entry post request");
@@ -87,18 +90,26 @@ public class JournalEntityController {
 
 
 	
-	@DeleteMapping("/{username}/{id}")
-	public void deleteJornalEntryById(@PathVariable String id, @PathVariable String username)
+	@DeleteMapping("/{id}")
+	public boolean deleteJornalEntryById(@PathVariable String id)
 	{
-		UserEntry userEntry = userEntryService.findByUserName(username);
+		Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+		UserEntry userEntry = userEntryService.findByUserName(authentication.getName());
 		
-		userEntry.getJournalEntries().removeIf(x->x.getId().equals(id));
-		userEntryService.saveNewUser(userEntry);
-		journalEntryService.deleteById(id);
+		boolean removed = userEntry.getJournalEntries().removeIf(x->x.getId().equals(id));
+		
+		if(removed)
+		{
+			userEntryService.saveUser(userEntry);
+			journalEntryService.deleteById(id);
+			return true;
+			
+		}
+		return false;
 	}
 	
 	@PutMapping("/{id}")
-	public JournalEntry updateJornalEntryById(@PathVariable String id, @RequestBody JournalEntry myEntry )
+	public ResponseEntity<JournalEntry> updateJornalEntryById(@PathVariable String id, @RequestBody JournalEntry myEntry )
 	{
 		return journalEntryService.updateEntry(id, myEntry);
 	}

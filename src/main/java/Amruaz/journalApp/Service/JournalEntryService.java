@@ -2,8 +2,15 @@ package Amruaz.journalApp.Service;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,6 +27,8 @@ public class JournalEntryService {
 	@Autowired
 	private UserEntryService userEntryService;
 	
+	
+	
 	@Transactional
 	public void saveEntry(JournalEntry journalEntry, UserEntry userEntry)
 	{
@@ -29,6 +38,7 @@ public class JournalEntryService {
 			userEntry.getJournalEntries().add(saved);
 			userEntryService.saveUser(userEntry);
 		}catch(Exception e) {
+			
 			System.out.println("some error in commiting"+ e);	
 		}
 		
@@ -47,14 +57,21 @@ public class JournalEntryService {
         journalEntryRepo.deleteById(id);
     }
 
-    public JournalEntry updateEntry(String id, JournalEntry newEntry) {
-        return journalEntryRepo.findById(id)
-            .map(existing -> {
-                existing.setTitle(newEntry.getTitle());
-                existing.setContent(newEntry.getContent());
-                existing.setDate(newEntry.getDate());
-                return journalEntryRepo.save(existing);
-            })
-            .orElse(null);
+    public ResponseEntity<JournalEntry> updateEntry(String id, JournalEntry newEntry) {
+    	Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+		UserEntry userEntry = userEntryService.findByUserName(authentication.getName());
+		List<JournalEntry> collect = userEntry.getJournalEntries().stream().filter(x->x.getId().equals(id)).collect(Collectors.toList());
+		
+		if(!collect.isEmpty())
+		{
+			journalEntryRepo.findById(id)
+		            .map(existing -> {
+		                existing.setTitle(newEntry.getTitle());
+		                existing.setContent(newEntry.getContent());
+		                existing.setDate(newEntry.getDate());
+		                return journalEntryRepo.save(existing);
+		            });
+		}
+        return new ResponseEntity<>(HttpStatus.NOT_FOUND);
     }
 }

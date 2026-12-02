@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 import Amruaz.journalApp.Entity.UserEntry;
 import Amruaz.journalApp.Service.UserEntryService;
 
+
 @RestController
 @RequestMapping("/user")
 public class UserController {

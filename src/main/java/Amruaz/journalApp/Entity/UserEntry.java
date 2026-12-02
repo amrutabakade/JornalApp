@@ -25,6 +25,10 @@ public class UserEntry {
 	@NonNull
 	private String username;
 	
+	private String email;
+	
+	private boolean sentimentAnalysis;
+	
 	@NonNull
 	private String password;
 	
@@ -74,4 +78,22 @@ public class UserEntry {
 	public void setRoles(List<String> roles) {
 		Roles = roles;
 	}
+
+	public String getEmail() {
+		return email;
+	}
+
+	public void setEmail(String email) {
+		this.email = email;
+	}
+
+	public boolean isSentimentAnalysis() {
+		return sentimentAnalysis;
+	}
+
+	public void setSentimentAnalysis(boolean sentimentAnalysis) {
+		this.sentimentAnalysis = sentimentAnalysis;
+	}
+	
+	
 }

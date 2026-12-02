@@ -27,6 +27,7 @@ public class SpringSecurity {
         http
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/jrnl/**", "/user/**").authenticated()
+                .requestMatchers("/admin/**").hasRole("ADMIN")
                 .anyRequest().permitAll()
             )
             .httpBasic()

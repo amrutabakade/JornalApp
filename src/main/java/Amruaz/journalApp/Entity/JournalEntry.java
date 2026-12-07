@@ -1,5 +1,6 @@
 package Amruaz.journalApp.Entity;
 
+import java.time.LocalDateTime;
 import java.util.Date;
 
 import org.springframework.data.annotation.Id;
@@ -16,19 +17,19 @@ public class JournalEntry {
 	@NonNull
 	private String title;
 	private String content;
-	private Date date;
+	private LocalDateTime date;
 	
 	
 	/**
 	 * @return the date
 	 */
-	public Date getDate() {
+	public  LocalDateTime getDate() {
 		return date;
 	}
 	/**
 	 * @param date the date to set
 	 */
-	public void setDate(Date date) {
+	public void setDate(LocalDateTime date) {
 		this.date = date;
 	}
 	/**

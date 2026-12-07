@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import Amruaz.journalApp.Entity.UserEntry;
 import Amruaz.journalApp.Service.UserEntryService;
+import cache.AppCache;
 
 @RestController
 @RequestMapping("/admin")
@@ -18,6 +19,9 @@ public class AdminController {
 
 	@Autowired
 	private UserEntryService userEntryService;
+	
+	@Autowired
+	private AppCache appCache;
 	
 	@GetMapping("/all-users")
 	public List<UserEntry>  getAllUsers()
@@ -30,5 +34,11 @@ public class AdminController {
 	public void createAdmin(@RequestBody UserEntry user)
 	{
 		userEntryService.saveAdmin(user);
+	}
+	
+	@GetMapping("clear-cache")
+	public void clearAppCache()
+	{
+		appCache.init();
 	}
 }

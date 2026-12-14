@@ -1,6 +1,6 @@
 # Journal App
 
-Spring Boot REST API for personal journaling, with an event-driven backbone built on **Apache Kafka** and a **Redis** cache / counter store.
+Spring Boot REST API for personal journaling, with an event-driven backbone built on **Apache Kafka** and a **Redis** cache.
 
 **Stack:** Java 17, Spring Boot 3.5, Spring Security (HTTP Basic, BCrypt, role-based access), Spring Data MongoDB, Spring Kafka, Spring Data Redis + Spring Cache, Spring Scheduling, Spring Mail, JUnit 5, Mockito, Embedded Kafka, Docker Compose.
 
@@ -13,7 +13,6 @@ flowchart LR
     API <-->|read-through cache, TTL 10 min| Redis[(Redis)]
     API -->|JournalEntryEvent| K1[[journal-events]]
     K1 --> C1[JournalEventConsumer]
-    C1 -->|atomic Lua: dedupe + HINCRBY| Redis
 
     Cron[Weekly scheduler] -->|SentimentData| K2[[weekly-sentiment]]
     K2 --> C2[SentimentNotificationConsumer] --> Mail[SMTP email]
@@ -24,7 +23,7 @@ flowchart LR
 ### Where Kafka is used
 | Flow | Producer | Topic | Consumer |
 |---|---|---|---|
-| Journal entry created / updated / deleted | `JournalEntryService` | `journal-events` (3 partitions, keyed by username so one user's events stay ordered) | `JournalEventConsumer` updates Redis activity counters |
+| Journal entry created / updated / deleted | `JournalEntryService` | `journal-events` (3 partitions, keyed by username so one user's events stay ordered) | `JournalEventConsumer` logs audit events |
 | Weekly sentiment report | `UserSchedular` (`@Scheduled`, Sundays 09:00) | `weekly-sentiment` | `SentimentNotificationConsumer` sends the email |
 
 - Producer: `acks=all`, idempotent producer, JSON serialization.
@@ -33,8 +32,6 @@ flowchart LR
 
 ### Where Redis is used
 - **Cache** (`@Cacheable` / `@CacheEvict`, `RedisCacheManager`): `GET /jrnl/{id}` is served from Redis after the first read; update and delete evict the entry. JSON values with a type allow-list, 10 min TTL.
-- **Per-user counters**: Redis hash `journal:stats:{username}` (created / updated / deleted / lastActivity), exposed at `GET /jrnl/stats`.
-- **Idempotent consumer**: Kafka is at-least-once, so each event id is recorded with `SET NX EX` and the counter update runs in one **Lua script** - a redelivered event is never counted twice.
 
 ## Run it
 
@@ -69,19 +66,15 @@ curl -u demo:demo123 -X POST localhost:8080/jrnl -H "Content-Type: application/j
 curl -u demo:demo123 localhost:8080/jrnl
 curl -u demo:demo123 localhost:8080/jrnl/<id>
 curl -u demo:demo123 localhost:8080/jrnl/<id>
-
-# 4. Redis counters filled by the Kafka consumer
-curl -u demo:demo123 localhost:8080/jrnl/stats
-# {"created":1,"updated":0,"deleted":0,"lastActivity":"2026-12-08T..."}
 ```
 
-What to show in the UIs (Kafka UI at http://localhost:8090, RedisInsight at http://localhost:5540): Kafka UI -> topic `journal-events` (the JSON events), Redis Insight -> keys `journalEntries::<id>` (cache) and `journal:stats:demo` (hash).
+What to show in the UIs (Kafka UI at http://localhost:8090, RedisInsight at http://localhost:5540): Kafka UI -> topic `journal-events` (the JSON events), Redis Insight -> keys `journalEntries::<id>` (cache).
 To trigger the weekly report on demand, call `POST /admin/trigger-weekly-report` as a user with the `ADMIN` role, then check `weekly-sentiment` in Kafka UI and your inbox.
 
 ## Tests
 
 ```bash
-./mvnw test -Dtest="EntryStatsServiceTest,RedisCacheConfigTest,SentimentAnalysisServiceTest,UserSchedularTest,KafkaMessagingIntegrationTest"
+./mvnw test -Dtest="RedisCacheConfigTest,SentimentAnalysisServiceTest,UserSchedularTest,KafkaMessagingIntegrationTest"
 ```
 
 - `KafkaMessagingIntegrationTest` starts an **embedded Kafka broker** (no Docker needed) and verifies producer -> consumer delivery for both topics, plus retry -> dead-letter routing when email sending keeps failing.

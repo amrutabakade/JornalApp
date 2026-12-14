@@ -59,7 +59,7 @@ public class JournalEntryService {
 	}
 
 	/** Read-through Redis cache: first call hits MongoDB, later calls are served from Redis. */
-	@Cacheable(cacheNames = RedisCacheConfig.JOURNAL_ENTRIES, key = "#id", unless = "#result == null")
+	@Cacheable(cacheNames = RedisCacheConfig.JOURNAL_ENTRIES, key = "#id", unless = "#result == null || #result.isEmpty()")
 	public Optional<JournalEntry> findById(String id) {
         return journalEntryRepo.findById(id);
     }

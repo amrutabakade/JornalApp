@@ -6,7 +6,6 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 import java.time.Duration;
 import java.util.Map;
@@ -29,9 +28,9 @@ import org.springframework.kafka.test.context.EmbeddedKafka;
 import org.springframework.kafka.test.utils.KafkaTestUtils;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 import Amruaz.journalApp.Service.EmailService;
-import Amruaz.journalApp.Service.EntryStatsService;
 import Amruaz.journalApp.config.KafkaConfig;
 import Amruaz.journalApp.model.JournalEntryEvent;
 import Amruaz.journalApp.model.JournalEventType;
@@ -62,8 +61,8 @@ class KafkaMessagingIntegrationTest {
 	@MockitoBean
 	private EmailService emailService;
 
-	@MockitoBean
-	private EntryStatsService statsService;
+	@MockitoSpyBean
+	private JournalEventConsumer journalEventConsumer;
 
 	@Test
 	void weeklySentimentIsPublishedAndEmailed() {
@@ -76,13 +75,12 @@ class KafkaMessagingIntegrationTest {
 	}
 
 	@Test
-	void journalEventsReachTheStatsConsumer() {
+	void journalEventsReachTheEventConsumer() {
 		JournalEntryEvent event = JournalEntryEvent.of(JournalEventType.CREATED, "amruta", "entry-1");
-		when(statsService.record(any())).thenReturn(true);
 
 		publisher.publishJournalEvent(event);
 
-		verify(statsService, timeout(15_000)).record(event);
+		verify(journalEventConsumer, timeout(15_000)).onJournalEvent(event);
 	}
 
 	@Test

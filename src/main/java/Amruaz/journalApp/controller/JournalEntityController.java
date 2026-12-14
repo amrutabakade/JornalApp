@@ -25,10 +25,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import Amruaz.journalApp.Entity.JournalEntry;
 import Amruaz.journalApp.Entity.UserEntry;
-import Amruaz.journalApp.Service.EntryStatsService;
 import Amruaz.journalApp.Service.JournalEntryService;
 import Amruaz.journalApp.Service.UserEntryService;
-import Amruaz.journalApp.model.JournalStats;
 
 
 @RestController
@@ -40,17 +38,6 @@ public class JournalEntityController {
 	
 	@Autowired
 	private UserEntryService userEntryService;
-
-	@Autowired
-	private EntryStatsService entryStatsService;
-
-	/** Activity counters for the logged-in user, maintained in Redis by the Kafka consumer. */
-	@GetMapping("/stats")
-	public JournalStats getStats()
-	{
-		Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-		return entryStatsService.getStats(authentication.getName());
-	}
 	
 	@GetMapping
 	public List<JournalEntry> getAllJournalEntriesOfuser()

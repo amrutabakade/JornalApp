@@ -8,6 +8,9 @@ import org.bson.types.ObjectId;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -32,24 +35,21 @@ public class UserEntryService {
 	
 	private static final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 	
-	
+	@CacheEvict(value = "userEntry" , key = "#userEntry.username")
 	public void saveNewUser(UserEntry userEntry)
 	{
 		userEntry.setPassword(passwordEncoder.encode(userEntry.getPassword()));
 		userEntry.setRoles(Arrays.asList("USER"));
-		logger.info("Hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii");
-		logger.warn("Hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii");
-		logger.error("Hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii");
-		logger.debug("Hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii");
-		logger.trace("Hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii");
 		userEntryRepo.save(userEntry);
 	}
 	
+	@CacheEvict(value = "userEntry", key = "#userEntry.username")
 	public void saveUser(UserEntry userEntry)
 	{
 		userEntryRepo.save(userEntry);
 	}
 	
+	@CacheEvict(value = "userEntry", key = "#userEntry.username")
 	public void saveAdmin(UserEntry userEntry) {
 		// TODO Auto-generated method stub
 		userEntry.setPassword(passwordEncoder.encode(userEntry.getPassword()));
@@ -70,11 +70,17 @@ public class UserEntryService {
         userEntryRepo.deleteById(id);
     }
 
+    @Cacheable(value = "userEntry")
     public UserEntry findByUserName(String username)
     {
+    	System.out.println("Fetching user from MongoDB");
     	return userEntryRepo.findByUsername(username);
     }
     
+    @Caching(evict = {
+    		@CacheEvict(value = "userEntry", key = "T(org.springframework.security.core.context.SecurityContextHolder).getContext().getAuthentication().getName()"),
+    		@CacheEvict(value = "userEntry", key = "#newEntry.username", condition = "#newEntry.username != null")
+    })
     public ResponseEntity<?> updateEntry(UserEntry newEntry) {
     	Authentication authentication =  SecurityContextHolder.getContext().getAuthentication();
     	String username = authentication.getName();
@@ -87,6 +93,7 @@ public class UserEntryService {
         return new ResponseEntity<>(HttpStatus.NO_CONTENT);
     }
 
+    @CacheEvict(value = "userEntry", key = "T(org.springframework.security.core.context.SecurityContextHolder).getContext().getAuthentication().getName()")
 	public void deleteByUserName(UserEntry myEntry) {
 		// TODO Auto-generated method stub
 		Authentication authentication =  SecurityContextHolder.getContext().getAuthentication();

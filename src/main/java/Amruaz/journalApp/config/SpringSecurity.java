@@ -9,17 +9,22 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.www.BasicAuthenticationFilter;
 
+import Amruaz.journalApp.Service.RateLimitService;
 import Amruaz.journalApp.Service.UserDetailsServiceImpl;
+import Amruaz.journalApp.filter.RateLimitFilter;
 
 @Configuration
 @EnableWebSecurity
 public class SpringSecurity {
 
     private final UserDetailsServiceImpl userDetailsService;
+    private final RateLimitService rateLimitService;
 
-    public SpringSecurity(UserDetailsServiceImpl userDetailsService) {
+    public SpringSecurity(UserDetailsServiceImpl userDetailsService, RateLimitService rateLimitService) {
         this.userDetailsService = userDetailsService;
+        this.rateLimitService = rateLimitService;
     }
 
     @Bean
@@ -33,6 +38,11 @@ public class SpringSecurity {
             .httpBasic()
             .and()
             .csrf(csrf -> csrf.disable()); // disable CSRF for testing
+        
+        http.addFilterAfter(
+        	    new RateLimitFilter(rateLimitService),
+        	    BasicAuthenticationFilter.class
+        	);
         return http.build();
     }
 
